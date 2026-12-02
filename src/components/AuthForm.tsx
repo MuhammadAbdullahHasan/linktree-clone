@@ -49,12 +49,14 @@ export default function AuthForm({ mode, inviteRequired }: Props) {
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <div>
-          <label htmlFor="email" className="label">Email</label>
+          <label htmlFor="email" className="label">{mode === "login" ? "Email or username" : "Email"}</label>
           <input
             id="email"
-            type="email"
+            type={mode === "login" ? "text" : "email"}
             required
-            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoComplete={mode === "login" ? "username" : "email"}
             className="input"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

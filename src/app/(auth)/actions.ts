@@ -1,15 +1,17 @@
 "use server";
 
 import { timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { db, profiles, users } from "@/db";
+import { db, profiles, sessions, users } from "@/db";
 import {
   clearFailedAttempts,
   createSession,
   destroySession,
+  currentSessionId,
+  getCurrentUser,
   getDummyHash,
   hashPassword,
   isRateLimited,
@@ -72,21 +74,32 @@ export async function signUp(input: { email: string; password: string; inviteCod
 }
 
 export async function signIn(input: { email: string; password: string }): Promise<ActionResult> {
-  const generic = { ok: false as const, error: "Email or password is incorrect" };
-  const email = emailSchema.safeParse(input.email);
-  if (!email.success || typeof input.password !== "string" || input.password.length > 200) return generic;
+  const generic = { ok: false as const, error: "Email/username or password is incorrect" };
+  if (typeof input.email !== "string" || typeof input.password !== "string" || input.password.length > 200) return generic;
+  // Customers sign in with their page username (the admin gives them a password); everyone else with email.
+  const login = input.email.trim().toLowerCase().replace(/^@/, "");
+  const byUsername = !login.includes("@");
+  const email = byUsername ? null : emailSchema.safeParse(login);
+  if (byUsername ? !/^[a-z0-9._-]{1,40}$/.test(login) : !email?.success) return generic;
 
-  const emailKey = `email:${email.data}`;
+  const emailKey = byUsername ? `user:${login}` : `email:${login}`;
   const ipKey = `ip:${await clientIp()}`;
   if (await isRateLimited([emailKey, ipKey])) {
     return { ok: false, error: "Too many attempts. Please wait 15 minutes and try again." };
   }
 
-  const [user] = await db
-    .select({ id: users.id, passwordHash: users.passwordHash })
-    .from(users)
-    .where(eq(users.email, email.data))
-    .limit(1);
+  const [user] = byUsername
+    ? await db
+        .select({ id: users.id, passwordHash: users.passwordHash })
+        .from(users)
+        .innerJoin(profiles, eq(profiles.id, users.id))
+        .where(eq(profiles.username, login))
+        .limit(1)
+    : await db
+        .select({ id: users.id, passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.email, login))
+        .limit(1);
   const valid = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyHash()));
 
   if (!user || !valid) {
@@ -97,6 +110,25 @@ export async function signIn(input: { email: string; password: string }): Promis
   await clearFailedAttempts(emailKey);
   await pruneAuthTables();
   await createSession(user.id);
+  return { ok: true, data: null };
+}
+
+/** Changes the signed-in account's own password. Signs out its other sessions. */
+export async function changePassword(input: { current: string; next: string }): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Please log in again" };
+  if (user.actingAs) return { ok: false, error: "Switch back to your own profile first" };
+  const next = passwordSchema.safeParse(input.next);
+  if (!next.success) return { ok: false, error: next.error.issues[0].message };
+  const key = `pw:${user.realId}`;
+  if (await isRateLimited([key])) return { ok: false, error: "Too many attempts. Please wait 15 minutes and try again." };
+  const [row] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, user.realId)).limit(1);
+  if (!row || typeof input.current !== "string" || !(await verifyPassword(input.current, row.passwordHash))) {
+    await recordFailedAttempt([key]);
+    return { ok: false, error: "Your current password isn't right" };
+  }
+  await db.update(users).set({ passwordHash: await hashPassword(next.data) }).where(eq(users.id, user.realId));
+  await db.delete(sessions).where(and(eq(sessions.userId, user.realId), ne(sessions.id, await currentSessionId())));
   return { ok: true, data: null };
 }
 

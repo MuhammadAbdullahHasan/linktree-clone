@@ -43,7 +43,11 @@ export async function setUsername(input: string): Promise<ActionResult<string>> 
   const parsed = usernameSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
 
-  const userId = await requireUserId();
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Not signed in");
+  // A customer's printed card points at this username, so only the admin may change it.
+  if (user.managed && !user.actingAs) return fail("Please ask OneTap to change your username");
+  const userId = user.id;
   try {
     await db.update(profiles).set({ username: parsed.data }).where(eq(profiles.id, userId));
   } catch (err) {

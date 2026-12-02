@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createManaged, currentAdminId, deleteManaged, isManagedBy } from "@/lib/admin";
+import { createManaged, currentAdminId, deleteManaged, isManagedBy, removeCustomerLogin, setCustomerLogin } from "@/lib/admin";
 import { setActingAs } from "@/lib/auth";
 import type { ActionResult } from "@/lib/types";
 
@@ -32,4 +32,18 @@ export async function switchProfile(id: string | null) {
   await setActingAs(id);
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard");
+}
+
+/** Gives a customer a (new) password; returns it once so the admin can send it. */
+export async function giveLogin(id: string): Promise<ActionResult<{ username: string; password: string }>> {
+  const res = await setCustomerLogin(await requireAdmin(), id);
+  if (!res) return { ok: false, error: "Couldn't find that profile" };
+  revalidatePath("/dashboard/profiles");
+  return { ok: true, data: res };
+}
+
+export async function removeLogin(id: string): Promise<ActionResult> {
+  if (!(await removeCustomerLogin(await requireAdmin(), id))) return { ok: false, error: "Couldn't find that profile" };
+  revalidatePath("/dashboard/profiles");
+  return { ok: true, data: null };
 }

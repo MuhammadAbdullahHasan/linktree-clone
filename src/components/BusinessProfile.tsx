@@ -11,7 +11,7 @@ import {
   FaShieldHalved,
 } from "react-icons/fa6";
 import { BusinessQr, BusinessQuickActions } from "@/components/BusinessActions";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, BRAND_SITE_URL } from "@/lib/config";
 import { linkCaption, platformForUrl } from "@/lib/socials";
 import type { BusinessTheme } from "@/lib/themes";
 import type { PageData } from "@/lib/types";
@@ -249,7 +249,11 @@ export default function BusinessProfile({ data, links, name, contactName, phone,
 
       <footer className="mt-8 flex flex-col items-center gap-1 text-center text-[13px] text-[var(--biz-muted)]">
         {domain && <span>{domain}</span>}
-        {data.theme.showFooter && <span>Powered by {APP_NAME}</span>}
+        {data.theme.showFooter && (
+          <a href={BRAND_SITE_URL} target="_blank" rel="noopener" className="underline-offset-2 hover:underline">
+            Powered by {APP_NAME}
+          </a>
+        )}
       </footer>
     </main>
   );

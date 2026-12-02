@@ -2,12 +2,14 @@ import { randomBytes } from "node:crypto";
 import { and, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { apiTokens, db, events, handoffTokens, links, profiles, sessions, socialLinks, users } from "@/db";
-import { getCurrentUser, hashToken } from "@/lib/auth";
+import { getCurrentUser, hashPassword, hashToken } from "@/lib/auth";
 import { avatarUrlFor } from "@/lib/profile-query";
 import { usernameSchema } from "@/lib/username";
 
-// The site owner runs customer profiles from their own account. Customers never sign in:
-// their user row has a placeholder email and an unusable password hash.
+// The site owner runs customer profiles from their own account. A customer's user row has a
+// placeholder email and, until the admin gives them a login, an unusable password hash
+// ("managed"). With a login they sign in with their page username and the password the admin
+// hands them, and can edit only their own page (not its username, which printed cards use).
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HANDOFF_MS = 2 * 60 * 1000;
@@ -36,6 +38,8 @@ export type ManagedProfile = {
   views30d: number;
   clicks30d: number;
   createdAt: string;
+  /** The customer can sign in themselves (the admin gave them a password). */
+  hasLogin: boolean;
 };
 
 export async function listManaged(adminId: string): Promise<ManagedProfile[]> {
@@ -47,6 +51,7 @@ export async function listManaged(adminId: string): Promise<ManagedProfile[]> {
       avatarType: profiles.avatarType,
       avatarVersion: profiles.avatarVersion,
       createdAt: users.createdAt,
+      passwordHash: users.passwordHash,
     })
     .from(users)
     .innerJoin(profiles, eq(profiles.id, users.id))
@@ -64,6 +69,7 @@ export async function listManaged(adminId: string): Promise<ManagedProfile[]> {
     views30d: Number(byId.get(r.id)?.views ?? 0),
     clicks30d: Number(byId.get(r.id)?.clicks ?? 0),
     createdAt: r.createdAt.toISOString(),
+    hasLogin: r.passwordHash.startsWith("scrypt$"),
   }));
 }
 
@@ -141,6 +147,40 @@ export async function deleteManaged(adminId: string, id: string): Promise<boolea
     db.delete(socialLinks).where(eq(socialLinks.userId, id)),
     db.delete(profiles).where(eq(profiles.id, id)),
     db.delete(users).where(eq(users.id, id)),
+  ]);
+  return true;
+}
+
+// No 0/O, 1/l/I: the admin reads these out or types them into WhatsApp.
+const PW_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function readablePassword(len = 10) {
+  const bytes = randomBytes(len);
+  return Array.from(bytes, (b) => PW_CHARS[b % PW_CHARS.length]).join("");
+}
+
+/** Gives a managed customer a (new) password to sign in with. Signs out their old sessions. */
+export async function setCustomerLogin(adminId: string, id: string): Promise<{ username: string; password: string } | null> {
+  const [row] = await db
+    .select({ username: profiles.username })
+    .from(users)
+    .innerJoin(profiles, eq(profiles.id, users.id))
+    .where(and(eq(users.id, id), eq(users.managedBy, adminId)))
+    .limit(1);
+  if (!row?.username) return null;
+  const password = readablePassword();
+  await db.batch([
+    db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, id)),
+    db.delete(sessions).where(eq(sessions.userId, id)),
+  ]);
+  return { username: row.username, password };
+}
+
+/** Takes a customer's login away again and signs them out. */
+export async function removeCustomerLogin(adminId: string, id: string): Promise<boolean> {
+  if (!(await isManagedBy(adminId, id))) return false;
+  await db.batch([
+    db.update(users).set({ passwordHash: "managed" }).where(eq(users.id, id)),
+    db.delete(sessions).where(eq(sessions.userId, id)),
   ]);
   return true;
 }

@@ -78,6 +78,12 @@ export async function createSession(userId: string, days = SESSION_DAYS) {
   await setSessionCookie(token, expiresAt);
 }
 
+/** The hashed id of the current session ("" when signed out). */
+export async function currentSessionId() {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? hashToken(token) : "";
+}
+
 /** Ends the current session and clears the cookie. */
 export async function destroySession() {
   const store = await cookies();

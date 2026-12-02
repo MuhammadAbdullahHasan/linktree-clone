@@ -17,7 +17,7 @@ export default async function ProfilesPage() {
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight">Profiles</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Customer pages you run for them. Customers don&apos;t get a login; open one here to edit its links and look.
+          Customer pages you run for them. Open one to edit it, or give the customer a login so they can edit it themselves.
         </p>
       </div>
       <ManagedProfiles

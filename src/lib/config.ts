@@ -3,6 +3,8 @@ export const APP_NAME = "OneTap";
 
 // The public home of the profile pages. Old links on the vercel.app address redirect here (see middleware.ts).
 export const PRIMARY_URL = "https://profile.onetapco.com";
+// The OneTap shop. Profile footers link here (never to the OneTap profile page).
+export const BRAND_SITE_URL = "https://www.onetapco.com";
 export const LEGACY_HOSTS = ["linktree-clone-mocha.vercel.app"];
 
 export function siteUrl() {

@@ -4,7 +4,7 @@ import { MdVerified } from "react-icons/md";
 import ActionDock from "@/components/ActionDock";
 import BusinessProfile, { businessVars } from "@/components/BusinessProfile";
 import { ContactPills } from "@/components/ContactActions";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, BRAND_SITE_URL } from "@/lib/config";
 import { allPhones, contactEmail, contactPhone, linkCaption, platformForUrl, SOCIALS_BY_ID, telPhone, whatsappPhone } from "@/lib/socials";
 import {
   AVATAR_SIZES,
@@ -383,12 +383,14 @@ export default function ProfilePage({ data, preview = false }: Props) {
           <LinkTiles links={links} theme={theme} radius={radius} preview={preview} headingFont={headingFont} centered={centered} />
         )}
 
-        {/* Branding only: the OneTap wordmark with its ring-dot, not a link. */}
+        {/* The OneTap wordmark with its ring-dot, linking to the OneTap website (owner, 2026-12-01). */}
         {theme.showFooter && (
-          <span
-            role="img"
-            aria-label={APP_NAME}
-            className="mx-auto mt-10 mb-2 inline-flex items-center opacity-80 select-none"
+          <a
+            href={BRAND_SITE_URL}
+            target="_blank"
+            rel="noopener"
+            aria-label={`Made with ${APP_NAME}: get your own card`}
+            className="mx-auto mt-10 mb-2 inline-flex items-center opacity-80 transition-opacity select-none hover:opacity-100"
             style={{ color: footerInk, fontFamily: "var(--font-inter)", fontWeight: 900, fontSize: 19, letterSpacing: "-0.075em", lineHeight: 1 }}
           >
             <span aria-hidden>onetap</span>
@@ -396,7 +398,7 @@ export default function ProfilePage({ data, preview = false }: Props) {
               <circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" strokeWidth="3.2" />
               <circle cx="10" cy="10" r="3.6" fill="currentColor" />
             </svg>
-          </span>
+          </a>
         )}
         {!theme.showFooter && <div className="mb-6" />}
       </main>

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { createProfile, deleteProfile, switchProfile } from "@/app/dashboard/profiles/actions";
+import { createProfile, deleteProfile, giveLogin, removeLogin, switchProfile } from "@/app/dashboard/profiles/actions";
 import type { ManagedProfile } from "@/lib/admin";
 
 type Own = { username: string; displayName: string | null; avatarUrl: string | null };
@@ -18,7 +18,7 @@ export default function ManagedProfiles({ host, own, profiles, activeId }: { hos
         <ul className="card divide-y divide-neutral-200">
           <Row avatarUrl={own.avatarUrl} name={own.displayName} username={own.username} badge="Your profile" active={!activeId} switchTo={null} />
           {profiles.map((p) => (
-            <Row key={p.id} id={p.id} avatarUrl={p.avatarUrl} name={p.displayName} username={p.username} active={p.id === activeId} switchTo={p.id} stats={p} />
+            <Row key={p.id} id={p.id} host={host} hasLogin={p.hasLogin} avatarUrl={p.avatarUrl} name={p.displayName} username={p.username} active={p.id === activeId} switchTo={p.id} stats={p} />
           ))}
         </ul>
         {profiles.length === 0 && <p className="text-sm text-neutral-500">No customer profiles yet. Create the first one above.</p>}
@@ -82,6 +82,8 @@ function NewProfileForm({ host }: { host: string }) {
 
 type RowProps = {
   id?: string;
+  host?: string;
+  hasLogin?: boolean;
   avatarUrl: string | null;
   name: string | null;
   username: string;
@@ -91,7 +93,7 @@ type RowProps = {
   stats?: { views30d: number; clicks30d: number };
 };
 
-function Row({ id, avatarUrl, name, username, badge, active, switchTo, stats }: RowProps) {
+function Row({ id, host, hasLogin, avatarUrl, name, username, badge, active, switchTo, stats }: RowProps) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +107,7 @@ function Row({ id, avatarUrl, name, username, badge, active, switchTo, stats }: 
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-[12rem] flex-1 items-center gap-3">
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- small same-origin avatar
           <img src={avatarUrl} alt="" className="size-11 flex-none rounded-full object-cover" />
@@ -144,6 +146,64 @@ function Row({ id, avatarUrl, name, username, badge, active, switchTo, stats }: 
         </div>
       )}
       {error && <p role="alert" className="w-full text-sm text-red-600">{error}</p>}
+      {id && <CustomerLogin id={id} host={host ?? ""} hasLogin={!!hasLogin} />}
     </li>
+  );
+}
+
+/** Gives the customer their own login (page username + a password made here), or takes it away. */
+function CustomerLogin({ id, host, hasLogin }: { id: string; host: string; hasLogin: boolean }) {
+  const router = useRouter();
+  const [creds, setCreds] = useState<{ username: string; password: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  const give = () => startTransition(async () => {
+    setError(null); setCopied(false);
+    const res = await giveLogin(id);
+    if (!res.ok) { setError(res.error); return; }
+    setCreds(res.data);
+    router.refresh();
+  });
+  const remove = () => startTransition(async () => {
+    setError(null);
+    const res = await removeLogin(id);
+    if (!res.ok) { setError(res.error); return; }
+    setCreds(null);
+    router.refresh();
+  });
+
+  const message = creds
+    ? `Your OneTap page login:\nLink: https://${host}/login\nUsername: ${creds.username}\nPassword: ${creds.password}\n\nYou can change the password in Settings after you log in.`
+    : "";
+
+  return (
+    <div className="w-full">
+      {creds ? (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-950">
+          <p className="font-semibold">Send this to the customer. The password is shown only once.</p>
+          <pre className="mt-2 font-mono text-[13px] whitespace-pre-wrap">{message}</pre>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(message).then(() => setCopied(true))}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+            <a className="btn-secondary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(message)}`}>Send on WhatsApp</a>
+            <button type="button" className="btn-secondary" onClick={() => setCreds(null)}>Done</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-neutral-500">{hasLogin ? "Customer can log in" : "Customer has no login"}</span>
+          <button type="button" onClick={give} disabled={pending} className="btn-secondary">
+            {pending ? "…" : hasLogin ? "New password" : "Give login"}
+          </button>
+          {hasLogin && (
+            <button type="button" onClick={remove} disabled={pending} className="btn-secondary text-red-600">Remove login</button>
+          )}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-1 text-sm text-red-600">{error}</p>}
+    </div>
   );
 }
