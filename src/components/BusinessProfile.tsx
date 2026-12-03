@@ -11,6 +11,7 @@ import {
   FaShieldHalved,
 } from "react-icons/fa6";
 import { BusinessQr, BusinessQuickActions } from "@/components/BusinessActions";
+import BusinessCatalog from "@/components/BusinessCatalog";
 import { APP_NAME, BRAND_SITE_URL } from "@/lib/config";
 import { linkCaption, platformForUrl } from "@/lib/socials";
 import type { BusinessTheme } from "@/lib/themes";
@@ -216,6 +217,8 @@ export default function BusinessProfile({ data, links, name, contactName, phone,
           </ul>
         </section>
       )}
+
+      {b.catalog && <BusinessCatalog label={b.catalogLabel} text={b.catalog} />}
 
       {platforms.length > 0 && (
         <section className="mt-8" aria-labelledby="biz-platforms">

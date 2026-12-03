@@ -67,6 +67,13 @@ export const businessSchema = z.object({
   ctaUrl: short(300),
   qrLabel: short(40),
   qrText: short(80),
+  catalogLabel: short(60),
+  /**
+   * A catalog of plans, packages or products, shown as cards that open on tap. Lines before the
+   * first "## Title" are an intro. Under each "## Title": the first plain line is the card's
+   * subtitle, "Key: value" lines are detail rows, "- item" lines are bullets, other lines are text.
+   */
+  catalog: short(6000),
 });
 
 export type BusinessTheme = z.infer<typeof businessSchema>;
@@ -96,6 +103,8 @@ export const BUSINESS_DEFAULT: BusinessTheme = {
   ctaUrl: "",
   qrLabel: "Tap or scan",
   qrText: "to open our business profile",
+  catalogLabel: "",
+  catalog: "",
 };
 
 export const themeSchema = z.object({

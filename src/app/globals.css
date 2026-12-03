@@ -208,6 +208,121 @@ body {
   background: var(--biz-icon-tile);
   color: var(--biz-accent-light);
 }
+.biz .biz-plan-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px 13px;
+  border: 1px solid var(--biz-border);
+  border-radius: 14px;
+  background: var(--biz-surface);
+  color: var(--biz-text);
+  text-align: left;
+  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.biz .biz-plan-tile:hover {
+  background: var(--biz-surface-hover);
+  border-color: var(--biz-accent-light);
+}
+.biz .biz-plan-tile.is-open {
+  border-color: var(--biz-accent);
+  box-shadow: inset 0 0 0 1px var(--biz-accent);
+  background: var(--biz-surface-hover);
+}
+.biz .biz-plan-tile.is-open .biz-icon-tile {
+  background: var(--biz-accent);
+  color: #ffffff;
+}
+.biz .biz-plan-tile .biz-icon-tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+/* An odd last tile spans the row, so it lies on its side. */
+.biz .biz-plan-tile.col-span-2 {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.biz .biz-plan-tile.col-span-2 .biz-plan-tile-text {
+  margin-top: 0;
+}
+.biz .biz-plan-panel {
+  padding: 16px;
+  border: 1px solid var(--biz-accent-light);
+  border-radius: 14px;
+  background: var(--biz-surface);
+  animation: biz-plan-in 0.22s ease-out;
+  scroll-margin: 16px 0 110px;
+}
+@keyframes biz-plan-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz .biz-plan-panel {
+    animation: none;
+  }
+}
+.biz .biz-plan-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--biz-icon-tile);
+  color: var(--biz-accent-light);
+}
+.biz .biz-plan-body {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--biz-border);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.biz .biz-plan-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--biz-border) 60%, transparent);
+}
+.biz .biz-plan-row > span:last-child {
+  text-align: right;
+}
+.biz .biz-plan-row-stack {
+  flex-direction: column;
+  gap: 2px;
+}
+.biz .biz-plan-row-stack > span:last-child {
+  text-align: left;
+  font-weight: 500;
+}
+.biz .biz-plan-bullet {
+  position: relative;
+  padding: 6px 0 6px 18px;
+  color: var(--biz-text);
+}
+.biz .biz-plan-bullet::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--biz-accent-light);
+}
+.biz .biz-plan-note {
+  padding-top: 10px;
+  color: var(--biz-muted);
+  font-size: 13px;
+}
 .biz .biz-chip {
   display: inline-flex;
   min-height: 34px;

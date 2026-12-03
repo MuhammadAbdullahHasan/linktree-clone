@@ -269,6 +269,7 @@ const BUSINESS_TEXT: [keyof BusinessTheme, string, string][] = [
   ["ctaUrl", "Outlined button opens (empty: WhatsApp, call, then email)", "https://wa.me/923001234567"],
   ["qrLabel", "QR card heading", "Tap or scan"],
   ["qrText", "QR card text", "to open our business profile"],
+  ["catalogLabel", "Catalog heading", "Our plans"],
 ];
 
 const BUSINESS_COLORS: [keyof BusinessTheme, string][] = [
@@ -326,6 +327,21 @@ function BusinessFields({ theme, setTheme }: { theme: Theme; setTheme: SetTheme 
           placeholder={"Database Services: Design, tuning and 24/7 DBA support"}
           value={b.linkSubtitles}
           onChange={(e) => update("linkSubtitles")(e.target.value)}
+        />
+      </div>
+      <div>
+        <label htmlFor="biz-catalog" className="label">Catalog</label>
+        <p className="-mt-1 mb-2 text-xs text-neutral-500">
+          Plans or products that open on tap. Start each with ## Name, then a short subtitle line, then Key: value rows or - bullets.
+        </p>
+        <textarea
+          id="biz-catalog"
+          rows={8}
+          maxLength={6000}
+          className="input font-mono text-xs"
+          placeholder={"## Gold plan\nMost popular\nMinimum: Rs 25,000\n- Monthly profit\n- No lock-in"}
+          value={b.catalog}
+          onChange={(e) => update("catalog")(e.target.value)}
         />
       </div>
       <div className="grid grid-cols-4 gap-3">
